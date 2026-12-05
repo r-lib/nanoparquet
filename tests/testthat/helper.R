@@ -214,6 +214,26 @@ make_list_parquet <- function(
   arrow::write_parquet(tbl, filename)
 }
 
+# Use a temporary DuckDB home, so duckdb does not use or announce ~/.duckdb.
+# The shared_home argument needs duckdb 1.5.5 or newer.
+duckdb_driver <- function() {
+  if (packageVersion("duckdb") >= "1.5.5") {
+    duckdb::duckdb(shared_home = FALSE)
+  } else {
+    duckdb::duckdb()
+  }
+}
+
+duckdb_query <- function(sql) {
+  con <- DBI::dbConnect(
+    duckdb_driver(),
+    timezone_out = "",
+    array = "matrix"
+  )
+  on.exit(DBI::dbDisconnect(con), add = TRUE)
+  duckdb::sql_query(sql, conn = con)
+}
+
 read_parquet_duckdb <- function(file) {
-  duckdb::sql_query(sprintf("FROM '%s'", file))
+  duckdb_query(sprintf("FROM '%s'", file))
 }

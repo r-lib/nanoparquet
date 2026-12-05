@@ -190,7 +190,7 @@ test_that("round trip with duckdb", {
   mt <- test_df()
   tmp <- withr::local_tempfile(fileext = ".parquet")
 
-  drv <- duckdb::duckdb()
+  drv <- duckdb_driver()
   con <- DBI::dbConnect(drv)
   on.exit(DBI::dbDisconnect(con), add = TRUE)
   DBI::dbWriteTable(con, "mtcars", as.data.frame(mt))

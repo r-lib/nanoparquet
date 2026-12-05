@@ -49,12 +49,12 @@ test_that("round trip with duckdb", {
   tmp <- withr::local_tempfile(fileext = ".parquet")
 
   write_parquet(mt, tmp, compression = "uncompressed")
-  df <- duckdb::sql_query(sprintf("FROM '%s'", tmp))
+  df <- duckdb_query(sprintf("FROM '%s'", tmp))
   expect_equal(df, mt)
   unlink(tmp)
 
   write_parquet(mt, tmp, compression = "snappy")
-  df <- duckdb::sql_query(sprintf("FROM '%s'", tmp))
+  df <- duckdb_query(sprintf("FROM '%s'", tmp))
   expect_equal(df, mt)
 })
 

@@ -658,7 +658,7 @@ test_that("column orders are written for every leaf column", {
   df <- data.frame(a = 1:2, s = c("a", "b"))
   df$l <- list(1:3, 4:5)
   write_parquet(df, tmp)
-  res <- duckdb::sql_query(
+  res <- duckdb_query(
     sprintf("SELECT column_orders FROM parquet_file_metadata('%s')", tmp)
   )
   expect_equal(
