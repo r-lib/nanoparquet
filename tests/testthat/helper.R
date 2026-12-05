@@ -65,6 +65,9 @@ skip_without <- function(pkgs) {
   ) {
     skip("duckdb requires R 4.2.0 on Windows")
   }
+  if ("arrow" %in% pkgs && getRversion() < "4.2.0") {
+    skip("arrow requires R 4.2.0")
+  }
   if (tolower(Sys.getenv("_R_CHECK_FORCE_SUGGESTS_")) != "false") {
     return()
   }

@@ -68,13 +68,13 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         if: runner.os != 'Windows'
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: any::rcmdcheck, arrow=?ignore-before-r=4.2.0
           needs: check
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         if: runner.os == 'Windows'
         with:
-          extra-packages: any::rcmdcheck, duckdb=?ignore-before-r=4.2.0
+          extra-packages: any::rcmdcheck, duckdb=?ignore-before-r=4.2.0, arrow=?ignore-before-r=4.2.0
           needs: check
 
       - name: Update arrow on macOS, CRAN binary is broken
