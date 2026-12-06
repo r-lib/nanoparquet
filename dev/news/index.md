@@ -21,6 +21,9 @@
 - [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
   now reads ordered factors as ordered factors.
 
+- [`read_parquet_metadata()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_metadata.md)
+  now identifies the `LZ4_RAW` compression codec.
+
 - [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
   no longer fails on
   [`bit64::integer64`](https://bit64.r-lib.org/reference/bit64-package.html)

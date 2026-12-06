@@ -135,7 +135,7 @@ A named list with entries:
 
   - `codec`: compression codec used for the column chunk. Possible
     values are: "UNCOMPRESSED", "SNAPPY", "GZIP", "LZO", "BROTLI",
-    "LZ4", "ZSTD".
+    "LZ4", "ZSTD", "LZ4_RAW".
 
   - `num_values`: number of values in this column chunk.
 
