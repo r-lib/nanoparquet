@@ -59,7 +59,8 @@ codecs <- c(
   LZO = 3L,
   BROTLI = 4L,
   LZ4 = 5L,
-  ZSTD = 6L
+  ZSTD = 6L,
+  LZ4_RAW = 7L
 )
 
 page_types <- c(
