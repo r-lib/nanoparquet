@@ -6,6 +6,8 @@
 
 * `read_parquet()` now reads ordered factors as ordered factors.
 
+* `read_parquet_metadata()` now identifies the `LZ4_RAW` compression codec.
+
 * `write_parquet()` no longer fails on `bit64::integer64` columns with missing values.
 
 * `write_parquet()` now writes correct min/max statistics for numeric columns that span multiple pages.

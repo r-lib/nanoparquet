@@ -92,7 +92,7 @@ encodings: "PLAIN", "GROUP_VAR_INT", "PLAIN_DICTIONARY", "RLE", "BIT_PACKED", "D
 the path from the root node. It is simply the column name for
 flat schemas.
 \item \code{codec}: compression codec used for the column chunk. Possible
-values are: "UNCOMPRESSED", "SNAPPY", "GZIP", "LZO", "BROTLI", "LZ4", "ZSTD".
+values are: "UNCOMPRESSED", "SNAPPY", "GZIP", "LZO", "BROTLI", "LZ4", "ZSTD", "LZ4_RAW".
 \item \code{num_values}: number of values in this column chunk.
 \item \code{total_uncompressed_size}: total uncompressed size in bytes.
 \item \code{total_compressed_size}: total compressed size in bytes.
