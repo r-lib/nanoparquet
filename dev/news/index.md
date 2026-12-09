@@ -2,6 +2,11 @@
 
 ## nanoparquet (development version)
 
+- [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
+  now reads dictionary encoded list columns correctly when the file has
+  more than one row group
+  ([\#190](https://github.com/r-lib/nanoparquet/issues/190)).
+
 - [`read_parquet_metadata()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_metadata.md),
   [`read_parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_schema.md),
   [`read_parquet_info()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_info.md),
