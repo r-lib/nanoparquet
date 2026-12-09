@@ -3,6 +3,17 @@
 * `read_parquet()` now reads dictionary encoded list columns correctly when
   the file has more than one row group (#190).
 
+* `read_parquet()` now reads list columns correctly if their elements
+  need a conversion: `INT64`, `INT96`, `FLOAT`, decimals, `FLOAT16`,
+  UUIDs and binary values. Previously it returned wrong values for
+  these, without an error (#191).
+
+* `read_parquet()` now keeps the class of list elements, e.g. lists of
+  dates, times and timestamps are now read as lists of `Date`, `hms` and
+  `POSIXct` vectors, and the elements of `TIME` and `TIMESTAMP` lists are
+  converted to seconds. Missing values in `integer64` lists are now
+  `integer64` `NA` values (#191).
+
 * `read_parquet_metadata()`, `read_parquet_schema()`, `read_parquet_info()`,
   `read_parquet_pages()` and `read_parquet_page()` no longer allocate
   memory in proportion to the number of rows in the file (#188).

@@ -170,6 +170,15 @@ SEXP nanoparquet_enlist_sizes_req_req(SEXP rep, SEXP def, SEXP nrows) {
   return res;
 }
 
+// Allocate a list element of the same type and with the same attributes
+// (class, time zone, units, etc.) as the vector of all elements.
+inline SEXP alloc_list_element(SEXP x, R_xlen_t len) {
+  SEXP elt = Rf_protect(Rf_allocVector(TYPEOF(x), len));
+  Rf_copyMostAttrib(x, elt);
+  Rf_unprotect(1);
+  return elt;
+}
+
 inline void set_list_element(SEXP list, R_xlen_t idx, SEXP x, R_xlen_t xidx) {
   switch (TYPEOF(list)) {
   case VECSXP:
@@ -192,7 +201,11 @@ inline void set_list_element(SEXP list, R_xlen_t idx, SEXP x, R_xlen_t xidx) {
   }
 }
 
-inline void set_list_element_na(SEXP list, R_xlen_t idx) {
+inline void set_list_element_na(SEXP list, R_xlen_t idx, bool int64) {
+  if (int64) {
+    ((int64_t*) REAL(list))[idx] = INT64_MIN;
+    return;
+  }
   switch (TYPEOF(list)) {
   case VECSXP:
     SET_VECTOR_ELT(list, idx, R_NilValue);
@@ -223,6 +236,7 @@ SEXP nanoparquet_enlist_req_opt(SEXP x, SEXP rep, SEXP def, SEXP nrows) {
   SEXP lengths = Rf_protect(Rf_allocVector(REALSXP, listlen));
   double *clengths = REAL(lengths);
   SEXP res = Rf_protect(Rf_allocVector(VECSXP, listlen));
+  bool int64 = TYPEOF(x) == REALSXP && Rf_inherits(x, "integer64");
 
   // calculate the length of each list element. we need this first to
   // avoid reallocations
@@ -248,13 +262,13 @@ SEXP nanoparquet_enlist_req_opt(SEXP x, SEXP rep, SEXP def, SEXP nrows) {
   for (Rbyte *r = crep, *d = cdef; r < crep + len; r++, d++) {
     if (*r == 0) {
       lstidx++;
-      SET_VECTOR_ELT(res, lstidx, Rf_allocVector(TYPEOF(x), clengths[lstidx]));
+      SET_VECTOR_ELT(res, lstidx, alloc_list_element(x, clengths[lstidx]));
       eltidx = 0;
     }
     // def = 0 => empty list, 1 => NA, 2 => non-NA element
     if (*d == 1) {
       // NA
-      set_list_element_na(VECTOR_ELT(res, lstidx), eltidx);
+      set_list_element_na(VECTOR_ELT(res, lstidx), eltidx, int64);
       eltidx++;
     } else if (*d == 2) {
       // non-NA element
@@ -309,7 +323,7 @@ SEXP nanoparquet_enlist_opt_req(SEXP x, SEXP rep, SEXP def, SEXP nrows) {
         SET_VECTOR_ELT(res, lstidx, R_NilValue);
       } else {
         // list() or non-empty list element
-        SET_VECTOR_ELT(res, lstidx, Rf_allocVector(TYPEOF(x), clengths[lstidx]));
+        SET_VECTOR_ELT(res, lstidx, alloc_list_element(x, clengths[lstidx]));
       }
     }
     if (*d == 2) {
@@ -333,6 +347,7 @@ SEXP nanoparquet_enlist_opt_opt(SEXP x, SEXP rep, SEXP def, SEXP nrows) {
   SEXP lengths = Rf_protect(Rf_allocVector(REALSXP, listlen));
   double *clengths = REAL(lengths);
   SEXP res = Rf_protect(Rf_allocVector(VECSXP, listlen));
+  bool int64 = TYPEOF(x) == REALSXP && Rf_inherits(x, "integer64");
 
   // calculate the length of each list element. we need this first to
   // avoid reallocations
@@ -364,12 +379,12 @@ SEXP nanoparquet_enlist_opt_opt(SEXP x, SEXP rep, SEXP def, SEXP nrows) {
         SET_VECTOR_ELT(res, lstidx, R_NilValue);
       } else {
         // list() or non-empty list element
-        SET_VECTOR_ELT(res, lstidx, Rf_allocVector(TYPEOF(x), clengths[lstidx]));
+        SET_VECTOR_ELT(res, lstidx, alloc_list_element(x, clengths[lstidx]));
       }
     }
     if (*d == 2) {
       // NA
-      set_list_element_na(VECTOR_ELT(res, lstidx), eltidx);
+      set_list_element_na(VECTOR_ELT(res, lstidx), eltidx, int64);
       eltidx++;
     } else if (*d == 3) {
       // non-NA element

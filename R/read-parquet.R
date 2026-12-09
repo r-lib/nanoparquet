@@ -105,44 +105,47 @@ post_process_read_result <- function(res, file, options, col_select) {
     # schema index of the column, this is not `idx` if `col_select` was used
     leaf_idx <- schema_cols[idx] + 1L
     rep_type <- rep_types[leaf_idx]
+    # times are converted before creating the list column, so the list
+    # elements have the right values and attributes
+    x <- convert_ms_times(res[[idx]])
     if (rep_type == 2) {
       # single REPEATED column
       bpos <- .Call(
         nanoparquet_repeated_positions,
-        res[[idx]],
+        x,
         repeats[[idx]],
         presents[[idx]],
         nrow(res)
       )
-      res[[idx]] <- split_at(res[[idx]], bpos)
+      res[[idx]] <- split_at(x, bpos)
     } else {
       # LIST column, 3 layers
       lst_rep <- rep_types[parents[parents[leaf_idx] + 1] + 1]
       elt_rep <- rep_types[leaf_idx]
       if (lst_rep == 0 && elt_rep == 0) {
         res[[idx]] <- enlist_req_req(
-          res[[idx]],
+          x,
           repeats[[idx]],
           presents[[idx]],
           nrow(res)
         )
       } else if (lst_rep == 0 && elt_rep == 1) {
         res[[idx]] <- enlist_req_opt(
-          res[[idx]],
+          x,
           repeats[[idx]],
           presents[[idx]],
           nrow(res)
         )
       } else if (lst_rep == 1 && elt_rep == 0) {
         res[[idx]] <- enlist_opt_req(
-          res[[idx]],
+          x,
           repeats[[idx]],
           presents[[idx]],
           nrow(res)
         )
       } else if (lst_rep == 1 && elt_rep == 1) {
         res[[idx]] <- enlist_opt_opt(
-          res[[idx]],
+          x,
           repeats[[idx]],
           presents[[idx]],
           nrow(res)
@@ -157,22 +160,11 @@ post_process_read_result <- function(res, file, options, col_select) {
     attr(res[[idx]], "ptype") <- raw()
   }
 
-  # convert hms from milliseconds to seconds, also integer -> double
-  hmss <- which(vapply(res, "inherits", "hms", FUN.VALUE = logical(1)))
-  for (idx in hmss) {
-    res[[idx]] <- structure(
-      unclass(res[[idx]]) / 1000,
-      class = class(res[[idx]])
-    )
-  }
-
-  # convert POSIXct from milliseconds to seconds
-  posixcts <- which(vapply(res, "inherits", "POSIXct", FUN.VALUE = logical(1)))
-  for (idx in posixcts) {
-    res[[idx]][] <- structure(
-      unclass(res[[idx]]) / 1000,
-      class = class(res[[idx]])
-    )
+  # convert hms and POSIXct from milliseconds to seconds,
+  # list columns were converted above
+  times <- vapply(res, inherits, c("hms", "POSIXct"), FUN.VALUE = logical(1))
+  for (idx in which(times & !has_reps)) {
+    res[[idx]] <- convert_ms_times(res[[idx]])
   }
 
   if (length(options[["class"]]) > 0) {
@@ -180,6 +172,19 @@ post_process_read_result <- function(res, file, options, col_select) {
   }
 
   res
+}
+
+# convert hms from milliseconds to seconds, also integer -> double,
+# and POSIXct from milliseconds to seconds
+convert_ms_times <- function(x) {
+  if (inherits(x, "hms")) {
+    structure(unclass(x) / 1000, class = class(x))
+  } else if (inherits(x, "POSIXct")) {
+    x[] <- structure(unclass(x) / 1000, class = class(x))
+    x
+  } else {
+    x
+  }
 }
 
 enlist_req_req <- function(x, rep, def, nrows) {

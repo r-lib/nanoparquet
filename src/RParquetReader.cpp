@@ -1775,7 +1775,8 @@ void convert_column_to_r_ba_decimal_dict_miss(postprocess *pp, uint32_t cl) {
 
 void convert_column_to_r_ba_decimal(postprocess *pp, uint32_t cl) {
   bool hasdict0 = pp->dicts[cl].size() > 0;
-  bool hasmiss0 = pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
+  bool hasmiss0 = !pp->metadata.r_types[cl].repeated &&
+    pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
   if (!hasdict0 && !hasmiss0) {
     convert_column_to_r_ba_decimal_nodict_nomiss(pp, cl);
   } else if (hasdict0 && !hasmiss0) {
@@ -1837,7 +1838,7 @@ void convert_column_to_r_ba_raw_dict_nomiss(postprocess *pp, uint32_t cl) {
     }
 
     // fill in
-    int64_t rg_offset = pp->metadata.row_group_offsets[rg];
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
     std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
     for (auto &cp : cps) {
       if (!cp.dict) continue;
@@ -1892,7 +1893,8 @@ void convert_column_to_r_ba_raw_dict_miss(postprocess *pp, uint32_t cl) {
 
 void convert_column_to_r_ba_raw(postprocess *pp, uint32_t cl) {
   bool hasdict0 = pp->dicts[cl].size() > 0;
-  bool hasmiss0 = pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
+  bool hasmiss0 = !pp->metadata.r_types[cl].repeated &&
+    pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
   if (!hasdict0 && !hasmiss0) {
     convert_column_to_r_ba_raw_nodict_nomiss(pp, cl);
   } else if (hasdict0 && !hasmiss0) {
@@ -1970,7 +1972,7 @@ void convert_column_to_r_ba_uuid_dict_nomiss(postprocess *pp, uint32_t cl) {
       SET_STRING_ELT(tmp, i, Rf_mkCharLenCE(uuid, 36, CE_UTF8));
     }
 
-    int64_t rg_offset = pp->metadata.row_group_offsets[rg];
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
     std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
     for (auto &cp : cps) {
       if (!cp.dict) continue;
@@ -1999,7 +2001,8 @@ void convert_column_to_r_ba_uuid_dict_miss(postprocess *pp, uint32_t cl) {
 
 void convert_column_to_r_ba_uuid(postprocess *pp, uint32_t cl) {
   bool hasdict0 = pp->dicts[cl].size() > 0;
-  bool hasmiss0 = pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
+  bool hasmiss0 = !pp->metadata.r_types[cl].repeated &&
+    pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
   if (!hasdict0 && !hasmiss0) {
     convert_column_to_r_ba_uuid_nodict_nomiss(pp, cl);
   } else if (hasdict0 && !hasmiss0) {
@@ -2058,7 +2061,7 @@ void convert_column_to_r_ba_float16_dict_nomiss(postprocess *pp, uint32_t cl) {
     }
 
     // fill in
-    int64_t rg_offset = pp->metadata.row_group_offsets[rg];
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
     std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
     for (auto &cp : cps) {
       if (!cp.dict) continue;
@@ -2087,7 +2090,8 @@ void convert_column_to_r_ba_float16_dict_miss(postprocess *pp, uint32_t cl) {
 
 void convert_column_to_r_ba_float16(postprocess *pp, uint32_t cl) {
   bool hasdict0 = pp->dicts[cl].size() > 0;
-  bool hasmiss0 = pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
+  bool hasmiss0 = !pp->metadata.r_types[cl].repeated &&
+    pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
   if (!hasdict0 && !hasmiss0) {
     convert_column_to_r_ba_float16_nodict_nomiss(pp, cl);
   } else if (hasdict0 && !hasmiss0) {
@@ -2263,13 +2267,110 @@ void convert_column_to_r_int64_decimal(postprocess *pp, uint32_t cl) {
 }
 
 // ------------------------------------------------------------------------
+// Repeated (list) columns of fixed size types that need a conversion.
+//
+// For these the R vector only holds the present leaf values, stored
+// contiguously. The values of row group `rg` start at rg_data_offset(),
+// and the values of a chunk part start `cp.offset` values after that.
+// A chunk part has `cp.num_present` values. NULL lists and NULL elements
+// are handled later, when the vector is cut into list elements, so there
+// are no NA values to fill in here.
+//
+// `T` is the type of the values in the Parquet file, `O` is the type
+// of the values in the R vector, `conv` converts from `T` to `O`.
+// If `src0` is not NULL, then the Parquet values are in a temporary
+// buffer, otherwise in the R vector itself, packed at the start of
+// the row group.
+
+template <typename T, typename O, typename F>
+static void convert_column_to_r_repeated(
+    postprocess *pp, uint32_t cl, T *src0, F conv) {
+  SEXP x = VECTOR_ELT(pp->columns, cl);
+  O *dst0 = (O*) REAL(x);
+  bool hasdict0 = pp->dicts[cl].size() > 0;
+  std::vector<O> dict;
+  for (auto rg = 0; rg < pp->metadata.num_row_groups; rg++) {
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
+    uint32_t dict_len = hasdict0 ? pp->dicts[cl][rg].dict_len : 0;
+    if (dict_len > 0) {
+      T *dsrc = (T*) pp->dicts[cl][rg].buffer.data();
+      dict.resize(dict_len);
+      for (uint32_t i = 0; i < dict_len; i++) {
+        dict[i] = conv(dsrc[i]);
+      }
+    }
+    // Go backwards, so values smaller than O are not overwritten
+    // before they are converted.
+    std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
+    for (auto cp = cps.rbegin(); cp != cps.rend(); ++cp) {
+      int64_t n = cp->num_present;
+      if (n == 0) continue;
+      O *dst = dst0 + rg_offset + cp->offset;
+      if (cp->dict) {
+        uint32_t *didx = pp->dicts[cl][rg].indices.data() + cp->offset;
+        for (int64_t i = 0; i < n; i++) {
+          dst[i] = dict[didx[i]];
+        }
+      } else {
+        T *src = src0 != nullptr ?
+          src0 + rg_offset + cp->offset :
+          ((T*) (dst0 + rg_offset)) + cp->offset;
+        for (int64_t i = n - 1; i >= 0; i--) {
+          dst[i] = conv(src[i]);
+        }
+      }
+    }
+  }
+}
+
+// Returns true if the column was converted
+static bool convert_column_to_r_repeated(postprocess *pp, uint32_t cl) {
+  rtype &rt = pp->metadata.r_types[cl];
+  double fct = std::pow(10.0, rt.scale);
+  switch (rt.type_conversion) {
+  case INT64_DOUBLE:
+    convert_column_to_r_repeated<int64_t, double>(
+      pp, cl, nullptr, [](int64_t v) { return static_cast<double>(v); });
+    return true;
+  case INT64_INTEGER64:
+    convert_column_to_r_repeated<int64_t, int64_t>(
+      pp, cl, nullptr, [](int64_t v) { return v; });
+    return true;
+  case INT96_DOUBLE:
+    convert_column_to_r_repeated<int96_t, double>(
+      pp, cl, (int96_t*) pp->tmpdata[cl].data(),
+      [](int96_t v) { return impala_timestamp_to_milliseconds(v); });
+    return true;
+  case FLOAT_DOUBLE:
+    convert_column_to_r_repeated<float, double>(
+      pp, cl, nullptr, [](float v) { return static_cast<double>(v); });
+    return true;
+  case INT32_DECIMAL:
+    convert_column_to_r_repeated<int32_t, double>(
+      pp, cl, nullptr,
+      [fct](int32_t v) { return static_cast<double>(v) / fct; });
+    return true;
+  case INT64_DECIMAL:
+    convert_column_to_r_repeated<int64_t, double>(
+      pp, cl, nullptr,
+      [fct](int64_t v) { return static_cast<double>(v) / fct; });
+    return true;
+  default:
+    return false;
+  }
+}
+
+// ------------------------------------------------------------------------
 
 void convert_columns_to_r_(postprocess *pp) {
 
   for (auto cl = 0; cl < pp->metadata.num_cols_to_read; cl++) {
     rtype rt = pp->metadata.r_types[cl];
 
-  switch (rt.type_conversion) {
+  if (rt.repeated && !pp->present[cl].empty() &&
+      convert_column_to_r_repeated(pp, cl)) {
+    // done
+  } else switch (rt.type_conversion) {
     case NONE:
       if (pp->present[cl].size() == 0) {
         convert_column_to_r_dicts(pp, cl);
