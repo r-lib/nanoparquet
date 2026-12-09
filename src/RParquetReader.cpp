@@ -633,6 +633,24 @@ public:
   std::vector<std::vector<presentmap>> &present;
 };
 
+// Where the values of row group `rg` start in the R vector of column `cl`.
+// For most columns this is the row offset of the row group. For repeated
+// (list) columns the R vector holds only the present leaf values, stored
+// contiguously, so the offset is the number of present values in the
+// previous row groups. This matches the offsets used in alloc_data_page().
+
+static int64_t rg_data_offset(postprocess *pp, uint32_t cl, uint32_t rg) {
+  if (!pp->metadata.rg_repeat_offsets[cl].empty() && !pp->present[cl].empty()) {
+    int64_t off = 0;
+    for (uint32_t prev_rg = 0; prev_rg < rg; prev_rg++) {
+      off += pp->present[cl][prev_rg].num_present;
+    }
+    return off;
+  } else {
+    return pp->metadata.row_group_offsets[rg];
+  }
+}
+
 void convert_column_to_r_dicts(postprocess *pp, uint32_t cl) {
   if (pp->dicts[cl].size() == 0) return;
   for (auto rg = 0; rg < pp->metadata.num_row_groups; rg++) {
@@ -687,15 +705,18 @@ void convert_column_to_r_dicts_na(postprocess *pp, uint32_t cl) {
   // For repeated (list) columns, the data vector is already a compact sequence
   // of leaf values; the multi-level def levels are handled by the enlisting
   // functions, so no in-place shift is needed here.
-  bool hasmiss = !pp->metadata.r_types[cl].repeated &&
+  bool repeated = pp->metadata.r_types[cl].repeated;
+  bool hasmiss = !repeated &&
     pp->metadata.repetition_types[pp->metadata.schema_cols[cl]] == 1;
   for (auto rg = 0; rg < pp->metadata.num_row_groups; rg++) {
     std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
-    int64_t rg_offset = pp->metadata.row_group_offsets[rg];
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
     for (uint32_t cpi = 0; cpi < cps.size(); cpi++) {
       int64_t cp_offset = cps[cpi].offset;
-      uint32_t cp_num_values = cps[cpi].num_values;
       int64_t cp_num_present = cps[cpi].num_present;
+      // For repeated columns only the present values are stored, there are
+      // no NA slots to fill.
+      uint32_t cp_num_values = repeated ? cp_num_present : cps[cpi].num_values;
       bool hasdict = cps[cpi].dict;
       if (!hasdict && !hasmiss) {
         continue;
@@ -1568,7 +1589,7 @@ void convert_column_to_r_ba_string_dict_nomiss(postprocess *pp, uint32_t cl) {
     SET_VECTOR_ELT(VECTOR_ELT(pp->facdicts, cl), rg, tmp);
 
     // fill in dicts
-    int64_t rg_offset = pp->metadata.row_group_offsets[rg];
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
     std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
     for (auto &cp : cps) {
       if (!cp.dict) continue;
@@ -1732,7 +1753,7 @@ void convert_column_to_r_ba_decimal_dict_nomiss(postprocess *pp, uint32_t cl) {
     }
 
     // fill in dicts
-    int64_t rg_offset = pp->metadata.row_group_offsets[rg];
+    int64_t rg_offset = rg_data_offset(pp, cl, rg);
     std::vector<chunk_part> &cps = pp->chunk_parts[cl][rg];
     for (auto &cp : cps) {
       if (!cp.dict) continue;

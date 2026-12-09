@@ -344,6 +344,33 @@ test_that("list(character()) dictionary encoding", {
   expect_equal(df2$y, df$y)
 })
 
+test_that("dictionary encoded lists, many row groups (#190)", {
+  patterns <- list(
+    list(1L, c(2L, 3L), NULL, c(4L, NA_integer_, 6L), integer(0), c(7L, 8L), NULL, 9L),
+    list(1.5, c(2.5, 3.5), NULL, c(4.5, NA_real_, 6.5), double(0), c(7.5, 8.5), NULL, 9.5),
+    list("a", c("b", "c"), NULL, c("d", NA_character_, "f"), character(0), c("g", "h"), NULL, "i"),
+    # no NULL or empty lists, every list has three elements
+    list(c(1L, 2L, 3L), c(4L, 5L, 6L), c(1L, 1L, 2L))
+  )
+  for (pattern in patterns) {
+    tmp <- withr::local_tempfile(fileext = ".parquet")
+    df <- data.frame(id = 1:40)
+    df$x <- rep_len(pattern, 40)
+    write_parquet(
+      df,
+      tmp,
+      encoding = c(x = "RLE_DICTIONARY"),
+      row_groups = seq(1L, 40L, by = 4L)
+    )
+    expect_equal(nrow(read_parquet_metadata(tmp)[["row_groups"]]), 10L)
+    pgs <- read_parquet_pages(tmp)
+    expect_true(any(pgs$page_type == "DICTIONARY_PAGE"))
+    df2 <- as.data.frame(read_parquet(tmp))
+    expect_equal(df2$id, df$id)
+    expect_equal(df2$x, df$x)
+  }
+})
+
 test_that("write and read zero columns, zero rows", {
   tmp <- withr::local_tempfile(fileext = ".parquet")
 
