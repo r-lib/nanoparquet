@@ -1,24 +1,34 @@
 # nanoparquet (development version)
 
-* `read_parquet()` now reads dictionary encoded list columns correctly when the file has more than one row group (#190).
+* `read_parquet()` now reads dictionary encoded list columns correctly when
+  the file has more than one row group (#190).
 
-* `read_parquet_metadata()`, `read_parquet_schema()`, `read_parquet_info()`, `read_parquet_pages()` and `read_parquet_page()` no longer allocate memory in proportion to the number of rows in the file (#188).
+* `read_parquet_metadata()`, `read_parquet_schema()`, `read_parquet_info()`,
+  `read_parquet_pages()` and `read_parquet_page()` no longer allocate
+  memory in proportion to the number of rows in the file (#188).
 
-*  `parquet_schema()` now uses the `is_adjusted_to_utc` parameter for `TIME` and `TIMESTAMP` types, instead of `is_adjusted_utc`. (There is a fallback to old name, so existing code does not fail.) Also, `read_parquet_schema()` now prints the parameters of `TIME` and `TIMESTAMP` types correctly.
+*  `parquet_schema()` now uses the `is_adjusted_to_utc` parameter for `TIME`
+  and `TIMESTAMP` types, instead of `is_adjusted_utc`. (There is a fallback
+  to old name, so existing code does not fail.) Also, `read_parquet_schema()`
+  now prints the parameters of `TIME` and `TIMESTAMP` types correctly.
 
 * `read_parquet()` now reads ordered factors as ordered factors.
 
 * `read_parquet_metadata()` now identifies the `LZ4_RAW` compression codec.
 
-* `write_parquet()` no longer fails on `bit64::integer64` columns with missing values.
+* `write_parquet()` no longer fails on `bit64::integer64` columns with
+  missing values.
 
-* `write_parquet()` now writes correct min/max statistics for numeric columns that span multiple pages.
+* `write_parquet()` now writes correct min/max statistics for numeric
+  columns that span multiple pages.
 
-* `write_parquet()` now writes column orders to the file metadata, so Arrow and other readers that require them use the min/max statistics.
+* `write_parquet()` now writes column orders to the file metadata, so Arrow
+  and other readers that require them use the min/max statistics.
 
 * `write_parquet()` now writes min/max statistics for logical columns.
 
-* `write_parquet()` now uses ZSTD compression level 3 by default, as documented.
+* `write_parquet()` now uses ZSTD compression level 3 by default, as
+  documented.
 
 # nanoparquet 0.5.2
 
