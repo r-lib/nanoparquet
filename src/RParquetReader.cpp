@@ -499,7 +499,12 @@ void RParquetReader::alloc_column_chunk(ColumnChunk &cc)  {
     if (present[cl].size() == 0) {
       present[cl].resize(metadata.num_row_groups);
     }
-    present[cl][cc.row_group].num_present = 0;
+    uint32_t rg = cc.row_group;
+    present[cl][rg].num_present = 0;
+    // The row groups of a column are read in order, so the previous row
+    // group is complete here.
+    present[cl][rg].data_offset = rg == 0 ? 0 :
+      present[cl][rg - 1].data_offset + present[cl][rg - 1].num_present;
     // number of values can me more than the number of rows if REPEATED
     present[cl][cc.row_group].map.resize(cc.cc.meta_data.num_values);
   }
@@ -581,10 +586,7 @@ void RParquetReader::alloc_data_page(DataPage &data) {
     if (!metadata.rg_repeat_offsets[cl].empty() && !present[cl].empty()) {
       // For repeated columns, use cumulative present count from previous row
       // groups so that actual (non-NA) values are stored contiguously.
-      off = 0;
-      for (auto prev_rg = 0; prev_rg < rg; prev_rg++) {
-        off += present[cl][prev_rg].num_present;
-      }
+      off = present[cl][rg].data_offset;
     } else {
       off = metadata.row_group_offsets[rg];
     }
@@ -598,10 +600,7 @@ void RParquetReader::alloc_data_page(DataPage &data) {
     tmpbytes bapage;
     int64_t rg_off;
     if (!metadata.rg_repeat_offsets[cl].empty() && !present[cl].empty()) {
-      rg_off = 0;
-      for (auto prev_rg = 0; prev_rg < rg; prev_rg++) {
-        rg_off += present[cl][prev_rg].num_present;
-      }
+      rg_off = present[cl][rg].data_offset;
     } else {
       rg_off = metadata.row_group_offsets[rg];
     }
@@ -637,15 +636,11 @@ public:
 // For most columns this is the row offset of the row group. For repeated
 // (list) columns the R vector holds only the present leaf values, stored
 // contiguously, so the offset is the number of present values in the
-// previous row groups. This matches the offsets used in alloc_data_page().
+// previous row groups, computed in alloc_column_chunk().
 
 static int64_t rg_data_offset(postprocess *pp, uint32_t cl, uint32_t rg) {
   if (!pp->metadata.rg_repeat_offsets[cl].empty() && !pp->present[cl].empty()) {
-    int64_t off = 0;
-    for (uint32_t prev_rg = 0; prev_rg < rg; prev_rg++) {
-      off += pp->present[cl][prev_rg].num_present;
-    }
-    return off;
+    return pp->present[cl][rg].data_offset;
   } else {
     return pp->metadata.row_group_offsets[rg];
   }

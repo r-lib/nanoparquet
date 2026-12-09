@@ -104,6 +104,10 @@ public:
 struct presentmap {
 public:
   uint32_t num_present;
+  // For repeated columns: where the present values of this row group start
+  // in the R vector, i.e. the number of present values in the previous
+  // row groups.
+  int64_t data_offset;
   std::vector<uint8_t> map;
 };
 
