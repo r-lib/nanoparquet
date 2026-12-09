@@ -7,6 +7,20 @@
   more than one row group
   ([\#190](https://github.com/r-lib/nanoparquet/issues/190)).
 
+- [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
+  now reads list columns correctly if their elements need a conversion:
+  `INT64`, `INT96`, `FLOAT`, decimals, `FLOAT16`, UUIDs and binary
+  values. Previously it returned wrong values for these, without an
+  error ([\#191](https://github.com/r-lib/nanoparquet/issues/191)).
+
+- [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
+  now keeps the class of list elements, e.g. lists of dates, times and
+  timestamps are now read as lists of `Date`, `hms` and `POSIXct`
+  vectors, and the elements of `TIME` and `TIMESTAMP` lists are
+  converted to seconds. Missing values in `integer64` lists are now
+  `integer64` `NA` values
+  ([\#191](https://github.com/r-lib/nanoparquet/issues/191)).
+
 - [`read_parquet_metadata()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_metadata.md),
   [`read_parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_schema.md),
   [`read_parquet_info()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_info.md),
