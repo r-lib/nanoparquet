@@ -35,32 +35,66 @@
   types, instead of `is_adjusted_utc`. (There is a fallback to old name,
   so existing code does not fail.) Also,
   [`read_parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_schema.md)
-  now prints the parameters of `TIME` and `TIMESTAMP` types correctly.
+  now prints the parameters of `TIME` and `TIMESTAMP` types correctly
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#184](https://github.com/r-lib/nanoparquet/issues/184)).
 
 - [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
-  now reads ordered factors as ordered factors.
+  now reads ordered factors as ordered factors
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#175](https://github.com/r-lib/nanoparquet/issues/175)).
+
+- [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
+  now reads large `INT64` values in `DELTA_BINARY_PACKED` encoded
+  columns correctly. Previously their bits above position 32 were lost
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#173](https://github.com/r-lib/nanoparquet/issues/173)).
+
+- [`read_parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_schema.md)
+  and
+  [`parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/parquet_schema.md)
+  now print `DECIMAL` types as `DECIMAL(precision, scale)`, the same as
+  Arrow and SQL. Previously the scale came first
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#176](https://github.com/r-lib/nanoparquet/issues/176)).
 
 - [`read_parquet_metadata()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_metadata.md)
-  now identifies the `LZ4_RAW` compression codec.
+  now identifies the `LZ4_RAW` compression codec
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#189](https://github.com/r-lib/nanoparquet/issues/189)).
 
 - [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
   no longer fails on
   [`bit64::integer64`](https://bit64.r-lib.org/reference/bit64-package.html)
-  columns with missing values.
+  columns with missing values ([@m-muecke](https://github.com/m-muecke),
+  [\#179](https://github.com/r-lib/nanoparquet/issues/179)).
+
+- [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
+  no longer overflows a buffer when it uses ZSTD compression with
+  version 2 data pages (`write_data_page_version = 2`)
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#172](https://github.com/r-lib/nanoparquet/issues/172)).
 
 - [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
   now writes correct min/max statistics for numeric columns that span
-  multiple pages.
+  multiple pages ([@m-muecke](https://github.com/m-muecke),
+  [\#174](https://github.com/r-lib/nanoparquet/issues/174)).
 
 - [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
   now writes column orders to the file metadata, so Arrow and other
-  readers that require them use the min/max statistics.
+  readers that require them use the min/max statistics
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#182](https://github.com/r-lib/nanoparquet/issues/182)).
 
 - [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
-  now writes min/max statistics for logical columns.
+  now writes min/max statistics for logical columns
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#181](https://github.com/r-lib/nanoparquet/issues/181)).
 
 - [`write_parquet()`](https://nanoparquet.r-lib.org/dev/reference/write_parquet.md)
-  now uses ZSTD compression level 3 by default, as documented.
+  now uses ZSTD compression level 3 by default, as documented
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#177](https://github.com/r-lib/nanoparquet/issues/177)).
 
 ## nanoparquet 0.5.2
 
