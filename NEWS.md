@@ -21,25 +21,42 @@
 *  `parquet_schema()` now uses the `is_adjusted_to_utc` parameter for `TIME`
   and `TIMESTAMP` types, instead of `is_adjusted_utc`. (There is a fallback
   to old name, so existing code does not fail.) Also, `read_parquet_schema()`
-  now prints the parameters of `TIME` and `TIMESTAMP` types correctly.
+  now prints the parameters of `TIME` and `TIMESTAMP` types correctly
+  (@m-muecke, #184).
 
-* `read_parquet()` now reads ordered factors as ordered factors.
+* `read_parquet()` now reads ordered factors as ordered factors
+  (@m-muecke, #175).
 
-* `read_parquet_metadata()` now identifies the `LZ4_RAW` compression codec.
+* `read_parquet()` now reads large `INT64` values in `DELTA_BINARY_PACKED`
+  encoded columns correctly. Previously their bits above position 32 were
+  lost (@m-muecke, #173).
+
+* `read_parquet_schema()` and `parquet_schema()` now print `DECIMAL` types
+  as `DECIMAL(precision, scale)`, the same as Arrow and SQL. Previously
+  the scale came first (@m-muecke, #176).
+
+* `read_parquet_metadata()` now identifies the `LZ4_RAW` compression codec
+  (@m-muecke, #189).
 
 * `write_parquet()` no longer fails on `bit64::integer64` columns with
-  missing values.
+  missing values (@m-muecke, #179).
+
+* `write_parquet()` no longer overflows a buffer when it uses ZSTD
+  compression with version 2 data pages
+  (`write_data_page_version = 2`) (@m-muecke, #172).
 
 * `write_parquet()` now writes correct min/max statistics for numeric
-  columns that span multiple pages.
+  columns that span multiple pages (@m-muecke, #174).
 
 * `write_parquet()` now writes column orders to the file metadata, so Arrow
-  and other readers that require them use the min/max statistics.
+  and other readers that require them use the min/max statistics
+  (@m-muecke, #182).
 
-* `write_parquet()` now writes min/max statistics for logical columns.
+* `write_parquet()` now writes min/max statistics for logical columns
+  (@m-muecke, #181).
 
 * `write_parquet()` now uses ZSTD compression level 3 by default, as
-  documented.
+  documented (@m-muecke, #177).
 
 # nanoparquet 0.5.2
 
