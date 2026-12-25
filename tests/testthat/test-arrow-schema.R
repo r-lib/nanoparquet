@@ -130,7 +130,7 @@ test_that("POSIXct time zones are compatible with arrow (#140)", {
   df <- data.frame(id = 1L, ny = .POSIXct(0, tz = "America/New_York"))
 
   write_parquet(df, tmp)
-  expect_identical(arrow::read_parquet(tmp)[["ny"]], df[["ny"]])
+  expect_identical(arrow::read_parquet(tmp, mmap = FALSE)[["ny"]], df[["ny"]])
 
   arrow::write_parquet(df, tmp)
   expect_identical(read_parquet(tmp, col_select = "ny")[[1]], df[["ny"]])
