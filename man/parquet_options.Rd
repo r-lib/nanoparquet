@@ -62,8 +62,8 @@ other tools that read row groups in parallel.}
 \item{use_arrow_metadata}{\code{TRUE} or \code{FALSE}. If \code{TRUE}, then
 \code{\link[=read_parquet]{read_parquet()}} and \code{\link[=read_parquet_schema]{read_parquet_schema()}} will make use of the Apache
 Arrow metadata to assign R classes to Parquet columns.
-This is currently used to detect factor columns, and to detect
-"difftime" columns.
+This is used to detect factor and "difftime" columns and to restore
+time zones for "POSIXct" columns.
 
 If this option is \code{FALSE}:
 \itemize{
