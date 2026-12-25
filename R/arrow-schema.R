@@ -39,6 +39,12 @@ apply_arrow_schema <- function(
     )
     tab[[idx]] <- as.difftime(tab[[idx]] / mult, units = "secs")
   }
+  for (idx in spec$timestamp) {
+    tz <- spec$columns$type[[idx]]$timezone
+    if (inherits(tab[[idx]], "POSIXct") && nzchar(tz)) {
+      attr(tab[[idx]], "tzone") <- tz
+    }
+  }
   tab
 }
 
@@ -68,7 +74,8 @@ arrow_find_special <- function(asch, file, col_select = NULL) {
     amd$type_type == "Utf8" & !vapply(amd$dictionary, is.null, logical(1))
   )
   dft <- which(amd$type_type == "Duration")
-  list(factor = fct, difftime = dft, columns = amd)
+  ts <- which(amd$type_type == "Timestamp")
+  list(factor = fct, difftime = dft, timestamp = ts, columns = amd)
 }
 
 arrow_types <- c(
@@ -239,6 +246,12 @@ encode_arrow_schema_r <- function(df, schema) {
   )
   for (idx in which(int64s)) {
     schema$columns$type[[idx]] <- list(bit_width = 64L, is_signed = TRUE)
+  }
+  for (idx in which(psxcts)) {
+    tz <- attr(df[[idx]], "tzone", exact = TRUE)
+    if (is_string(tz) && nzchar(tz)) {
+      schema$columns$type[[idx]]$timezone <- tz
+    }
   }
   for (idx in which(fctrs)) {
     schema$columns$dictionary[[idx]] <- list(
