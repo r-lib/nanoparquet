@@ -106,6 +106,36 @@ test_that("temporal types", {
   })
 })
 
+test_that("Arrow metadata preserves POSIXct time zones (#140)", {
+  tmp <- withr::local_tempfile(fileext = ".parquet")
+  seconds <- c(0, 1593604800, NA_real_)
+  df <- data.frame(
+    utc = .POSIXct(seconds, tz = "UTC"),
+    ny = .POSIXct(seconds, tz = "America/New_York"),
+    local = .POSIXct(seconds, tz = "")
+  )
+  write_parquet(df, tmp)
+  out <- read_parquet(tmp)
+  expect_identical(out[["utc"]], df[["utc"]])
+  expect_identical(out[["ny"]], df[["ny"]])
+  expect_identical(out[["local"]], df[["utc"]])
+
+  opts <- parquet_options(use_arrow_metadata = FALSE)
+  expect_identical(read_parquet(tmp, options = opts)[["ny"]], df[["utc"]])
+})
+
+test_that("POSIXct time zones are compatible with arrow (#140)", {
+  skip_if_not_installed("arrow")
+  tmp <- withr::local_tempfile(fileext = ".parquet")
+  df <- data.frame(id = 1L, ny = .POSIXct(0, tz = "America/New_York"))
+
+  write_parquet(df, tmp)
+  expect_identical(arrow::read_parquet(tmp)[["ny"]], df[["ny"]])
+
+  arrow::write_parquet(df, tmp)
+  expect_identical(read_parquet(tmp, col_select = "ny")[[1]], df[["ny"]])
+})
+
 test_that("arrow-rs can read ARROW:schema (issue #152)", {
   skip_on_cran()
   skip_without_cargo()
