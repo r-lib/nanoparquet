@@ -209,6 +209,24 @@ def do_decimal():
     dictionary_pagesize_limit = 400
   )
 
+def do_decimal_all_null():
+  import pyarrow as pa
+  import pyarrow.parquet as pq
+  from decimal import Decimal
+  # The second row group is all null, so its dictionary is empty
+  data = [ Decimal(x) / 100 for x in range(1, 6) ] + [ None ] * 5
+  schema = pa.schema(fields = [
+      pa.field(name = 'di32', type = pa.decimal128(5, 2)),
+      pa.field(name = 'di64', type = pa.decimal128(15, 2)),
+  ])
+  table = pa.table(data = [ data, data ], schema = schema)
+  pq.write_table(
+    table,
+    'tests/testthat/data/decimal-all-null.parquet',
+    store_decimal_as_integer = True,
+    row_group_size = 5
+  )
+
 def do_binary():
   import pyarrow as pa
   import pyarrow.parquet as pq
@@ -315,6 +333,7 @@ if __name__ == "__main__":
     do_float()
     do_mixed()
     do_decimal()
+    do_decimal_all_null()
     do_binary()
     do_uuid()
     do_float16()
@@ -325,6 +344,8 @@ if __name__ == "__main__":
     do_mixed()
   elif sys.argv[1] == 'decimal':
     do_decimal()
+  elif sys.argv[1] == 'decimal_all_null':
+    do_decimal_all_null()
   elif sys.argv[1] == 'binary':
     do_binary()
   elif sys.argv[1] == 'uuid':

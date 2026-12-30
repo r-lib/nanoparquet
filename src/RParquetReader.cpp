@@ -2152,7 +2152,7 @@ void convert_column_to_r_int32_decimal_dict_nomiss(postprocess *pp, uint32_t cl)
         }
       } else {
         // fill in the dict
-        double *end = beg + cp->num_values;
+        double *end = beg + cp->num_present;
         double *dict = (double*) pp->dicts[cl][rg].buffer.data();
         uint32_t *didx = pp->dicts[cl][rg].indices.data() + cp->offset;
         while (beg < end) {
@@ -2214,8 +2214,8 @@ void convert_column_to_r_int64_decimal_dict_nomiss(postprocess *pp, uint32_t cl)
       uint32_t cp_num_values = cp->num_values;
       bool hasdict = cp->dict;
       double *beg = REAL(x) + rg_offset + cp_offset;
-      double *end = beg + cp_num_values;
       if (!hasdict) {
+        double *end = beg + cp_num_values;
         int64_t *ibeg = (int64_t*) beg;
         while (beg < end) {
           *beg++ = static_cast<double>(*ibeg++) / fct;
@@ -2232,6 +2232,7 @@ void convert_column_to_r_int64_decimal_dict_nomiss(postprocess *pp, uint32_t cl)
             *dbeg++ = static_cast<double>(*idbeg++) / fct;
           }
         }
+        double *end = beg + cp->num_present;
         double *dict = (double*) pp -> dicts[cl][rg].buffer.data();
         uint32_t *didx = pp->dicts[cl][rg].indices.data() + cp_offset;
         while (beg < end) {

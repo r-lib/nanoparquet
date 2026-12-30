@@ -24,6 +24,10 @@
   now prints the parameters of `TIME` and `TIMESTAMP` types correctly
   (@m-muecke, #184).
 
+* `read_parquet()` no longer crashes on dictionary encoded `DECIMAL` columns
+  stored as `INT32` or `INT64`, if all values are missing in a row group
+  (@m-muecke, #192).
+
 * `read_parquet()` now reads ordered factors as ordered factors
   (@m-muecke, #175).
 
