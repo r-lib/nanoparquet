@@ -504,6 +504,20 @@ test_that("DECIMAL in INT32, INT64", {
   expect_snapshot(as.data.frame(read_parquet(pf)))
 })
 
+test_that("dictionary encoded DECIMAL with an all-null row group", {
+  # the dictionary of the all-null row group is empty (#192)
+  pf <- test_path("data/decimal-all-null.parquet")
+  mtd <- read_parquet_metadata(pf)
+  expect_equal(mtd$column_chunks$type, rep(c("INT32", "INT64"), 2))
+  expect_equal(mtd$row_groups$num_rows, c(5, 5))
+  expect_all_true(mtd$column_chunks$dictionary_page_offset > 0)
+
+  expected <- c(1:5 / 100, rep(NA_real_, 5))
+  df <- read_parquet(pf)
+  expect_equal(df$di32, expected)
+  expect_equal(df$di64, expected)
+})
+
 test_that("FLOAT16", {
   pf <- test_path("data/float16_nonzeros_and_nans.parquet")
   expect_snapshot({
