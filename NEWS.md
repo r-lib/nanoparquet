@@ -1,5 +1,8 @@
 # nanoparquet (development version)
 
+* `write_parquet()` and `read_parquet()` now preserve `POSIXct` time zones
+  using Arrow metadata (#140).
+
 * `read_parquet()` now reads dictionary encoded list columns correctly when
   the file has more than one row group (#190).
 

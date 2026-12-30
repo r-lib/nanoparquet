@@ -30,8 +30,8 @@
 #' @param use_arrow_metadata `TRUE` or `FALSE`. If `TRUE`, then
 #'   [read_parquet()] and [read_parquet_schema()] will make use of the Apache
 #'   Arrow metadata to assign R classes to Parquet columns.
-#'   This is currently used to detect factor columns, and to detect
-#'   "difftime" columns.
+#'   This is used to detect factor and "difftime" columns and to restore
+#'   time zones for "POSIXct" columns.
 #'
 #'   If this option is `FALSE`:
 #'   - "factor" columns are read as character vectors.

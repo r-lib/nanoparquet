@@ -175,8 +175,9 @@ a character vector with UTF-8 encoding.
 converted types are read as an \code{hms} object, see the hms package.
 \item The \code{TIMESTAMP} logical type and the \code{TIMESTAMP_MILLIS} and
 \code{TIMESTAMP_MICROS} converted types are read as \code{POSIXct} objects.
-If the logical type has the \code{UTC} flag set, then the time zone of the
-\code{POSIXct} object is set to \code{UTC}.
+The time zone is taken from the Arrow metadata when available and enabled.
+Otherwise, if the logical type has the \code{UTC} flag set, the time zone is
+set to \code{UTC}.
 \item \code{INT32} is read as an integer vector (\code{INTSXP}).
 \item \code{INT64} is read as a real vector (\code{REALSXP}) by default. If the
 \code{read_int64_type} option in \code{parquet_options()} is set to \code{"integer64"}
@@ -251,8 +252,9 @@ option is set to FALSE.
 The Arrow metadata is stored in the file level key-value metadata, with
 key \code{ARROW:schema}.
 
-Currently nanoparquet uses the Arrow metadata for two things:
+Currently nanoparquet uses the Arrow metadata for three things:
 \itemize{
+\item It stores and restores explicit time zones for \code{POSIXct} columns.
 \item It uses it to detect factors. Without the Arrow metadata factors are
 read as string vectors.
 \item It uses it to detect \code{difftime} objects. Without the arrow metadata
