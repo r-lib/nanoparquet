@@ -309,6 +309,18 @@ def do_dbp_int64():
     column_encoding = 'DELTA_BINARY_PACKED'
   )
 
+  # pyarrow uses miniblocks of 64 values for INT64
+  x = [1]
+  while len(x) < 100:
+    x.append(x[-1] * 16807 % (2**31 - 1))
+  schema = pa.schema([pa.field(name = 'x', type = pa.int64(), nullable = False)])
+  pq.write_table(
+    pa.table(data = [x], schema = schema),
+    'tests/testthat/data/dbp-int64-miniblock.parquet',
+    use_dictionary = False,
+    column_encoding = 'DELTA_BINARY_PACKED'
+  )
+
 if __name__ == "__main__":
   import sys
   if len(sys.argv) == 1:
