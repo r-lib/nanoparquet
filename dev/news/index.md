@@ -40,6 +40,12 @@
   [\#184](https://github.com/r-lib/nanoparquet/issues/184)).
 
 - [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
+  no longer crashes on dictionary encoded `DECIMAL` columns stored as
+  `INT32` or `INT64`, if all values are missing in a row group
+  ([@m-muecke](https://github.com/m-muecke),
+  [\#192](https://github.com/r-lib/nanoparquet/issues/192)).
+
+- [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
   now reads ordered factors as ordered factors
   ([@m-muecke](https://github.com/m-muecke),
   [\#175](https://github.com/r-lib/nanoparquet/issues/175)).
