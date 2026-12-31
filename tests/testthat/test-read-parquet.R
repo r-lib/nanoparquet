@@ -424,7 +424,7 @@ test_that("DELTA_BINARY_PACKED encoding, INT64 values above 2^31", {
 
 test_that("DELTA_BINARY_PACKED encoding, INT64 miniblocks over 32 values", {
   if (is_ubsan()) {
-    skip("UBSAN false positive")
+    skip("UBSAN reports unaligned reads in fastunpack()")
   }
   pf <- test_path("data/dbp-int64-miniblock.parquet")
   x <- Reduce(
