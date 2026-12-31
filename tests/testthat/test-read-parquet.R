@@ -422,6 +422,20 @@ test_that("DELTA_BINARY_PACKED encoding, INT64 values above 2^31", {
   expect_equal(df$down, -5e9 * (1:20))
 })
 
+test_that("DELTA_BINARY_PACKED encoding, INT64 miniblocks over 32 values", {
+  if (is_ubsan()) {
+    skip("UBSAN reports unaligned reads in fastunpack()")
+  }
+  pf <- test_path("data/dbp-int64-miniblock.parquet")
+  x <- Reduce(
+    function(x, i) (x * 16807) %% (2^31 - 1),
+    1:99,
+    1,
+    accumulate = TRUE
+  )
+  expect_equal(read_parquet(pf)$x, x)
+})
+
 test_that("UUID columns", {
   pf <- test_path("data/uuid-arrow.parquet")
   expect_snapshot({

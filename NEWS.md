@@ -35,6 +35,11 @@
   encoded columns correctly. Previously their bits above position 32 were
   lost (@m-muecke, #173).
 
+* `read_parquet()` now reads `DELTA_BINARY_PACKED` encoded `INT64` columns
+  correctly if their miniblocks have more than 32 values, e.g. in files
+  from pyarrow and version 2 files from DuckDB. Previously it returned
+  wrong values from the 34th value on, without an error (@colin-ww, #195).
+
 * `read_parquet_schema()` and `parquet_schema()` now print `DECIMAL` types
   as `DECIMAL(precision, scale)`, the same as Arrow and SQL. Previously
   the scale came first (@m-muecke, #176).

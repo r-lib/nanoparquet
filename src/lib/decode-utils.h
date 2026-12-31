@@ -51,8 +51,9 @@ void unpack_bits(uint8_t *buf, uint64_t len, uint8_t bw, T *values,
   }
 
   // we unpack output_group_size _values_ with one call, from
-  // input_group_size _bytes_
-  int output_group_size = sizeof(T) * 8;
+  // input_group_size _bytes_. fastunpack() always unpacks 32 values,
+  // whatever the output type is
+  int output_group_size = 32;
   int input_group_size = output_group_size * bw / 8;
   uint32_t bw2 = bw;
   while (num_values > output_group_size) {
