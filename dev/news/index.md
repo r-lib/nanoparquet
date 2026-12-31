@@ -56,6 +56,14 @@
   ([@m-muecke](https://github.com/m-muecke),
   [\#173](https://github.com/r-lib/nanoparquet/issues/173)).
 
+- [`read_parquet()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet.md)
+  now reads `DELTA_BINARY_PACKED` encoded `INT64` columns correctly if
+  their miniblocks have more than 32 values, e.g. in files from pyarrow
+  and version 2 files from DuckDB. Previously it returned wrong values
+  from the 34th value on, without an error
+  ([@colin-ww](https://github.com/colin-ww),
+  [\#195](https://github.com/r-lib/nanoparquet/issues/195)).
+
 - [`read_parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/read_parquet_schema.md)
   and
   [`parquet_schema()`](https://nanoparquet.r-lib.org/dev/reference/parquet_schema.md)
